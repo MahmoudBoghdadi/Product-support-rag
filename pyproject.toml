@@ -1,0 +1,45 @@
+[project]
+name = "product-support-rag"
+version = "0.1.0"
+description = "Answers product questions from the listing, and says so when the listing contradicts itself"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Mahmoud Elboghdady" }]
+dependencies = [
+    "bm25s>=0.2",
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "numpy>=1.26",
+    "onnxruntime>=1.18",
+    "prometheus-client>=0.20",
+    "PyStemmer>=2.2",
+    "tokenizers>=0.20",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyyaml>=6", "ruff>=0.6"]
+train = ["onnx>=1.16", "torch>=2.4", "transformers>=4.45"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/support_rag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "eval"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "eval", "train"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["B008", "SIM905"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ratings", "score_answers", "support_rag"]
