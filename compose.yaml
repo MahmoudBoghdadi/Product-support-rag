@@ -1,0 +1,35 @@
+# docker compose up: the first start downloads about 5 GB of models and data
+# and builds the index, later starts take seconds.
+services:
+  model:
+    image: ollama/ollama
+    volumes: [models:/root/.ollama]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      retries: 20
+
+  pull:
+    image: ollama/ollama
+    environment: { OLLAMA_HOST: "http://model:11434" }
+    entrypoint: ["ollama", "pull", "gemma4:e2b"]
+    depends_on:
+      model: { condition: service_healthy }
+
+  build:
+    build: .
+    command: ["python", "-m", "support_rag.build", "--data", "/data"]
+    volumes: [data:/data]
+
+  api:
+    build: .
+    environment: { MODEL_URL: "http://model:11434/v1", MODEL_NAME: "gemma4:e2b" }
+    volumes: [data:/data]
+    ports: ["8000:8000"]
+    depends_on:
+      build: { condition: service_completed_successfully }
+      pull: { condition: service_completed_successfully }
+
+volumes:
+  models:
+  data:

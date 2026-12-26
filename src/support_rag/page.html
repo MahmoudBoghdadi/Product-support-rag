@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Product support assistant</title>
+<style>
+  :root { --ink: #1c2733; --soft: #5c6b7a; --line: #d9dfe5; --back: #f5f6f4;
+          --ok: #1d6b4f; --warn: #9a5b00; --none: #5c6b7a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--back); color: var(--ink);
+         font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 20px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  p { margin: 0 0 20px; color: var(--soft); }
+  form { display: flex; gap: 8px; margin: 0 0 16px; }
+  input { flex: 1; min-width: 0; padding: 10px 12px; font: inherit; border: 1px solid var(--line);
+          border-radius: 6px; background: #fff; color: inherit; }
+  button { padding: 10px 16px; font: inherit; border: 0; border-radius: 6px;
+           background: var(--ink); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  :focus-visible { outline: 2px solid #2f6fde; outline-offset: 2px; }
+  ul { list-style: none; margin: 0 0 24px; padding: 0; border: 1px solid var(--line);
+       border-radius: 6px; background: #fff; }
+  li + li { border-top: 1px solid var(--line); }
+  li button { width: 100%; text-align: left; background: none; color: inherit; border-radius: 0; }
+  li button:hover { background: var(--back); }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; }
+  article { background: #fff; border: 1px solid var(--line); border-radius: 6px;
+            padding: 14px 16px; margin: 0 0 12px; }
+  article p { color: inherit; margin: 0 0 6px; }
+  .question { font-weight: 600; }
+  .status { font-size: .85rem; color: var(--none); }
+  .answered .status { color: var(--ok); }
+  .conflict .status { color: var(--warn); }
+  [hidden] { display: none; }
+</style>
+<main>
+  <h1>Product support assistant</h1>
+  <p>Answers come from the product's listing only. If the listing doesn't say, or contradicts
+     itself, you'll be told.</p>
+  <form id="find">
+    <input name="q" aria-label="Find a product" placeholder="Find a product, like: grey velvet sofa"
+           minlength="2" maxlength="200" required>
+    <button>Search</button>
+  </form>
+  <ul id="hits" hidden></ul>
+  <section id="chat" hidden>
+    <h2 id="product"></h2>
+    <form id="ask">
+      <input name="question" aria-label="Your question" placeholder="How much weight can it hold?"
+             minlength="2" maxlength="300" required>
+      <button>Ask</button>
+    </form>
+    <div id="replies" aria-live="polite"></div>
+  </section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const LABELS = {
+    answered: "From the listing",
+    conflict: "The listing contradicts itself, a person should check",
+    not_in_listing: "Not in the listing, passed to a person",
+    unavailable: "The language model is not reachable",
+  };
+  let productId = null;
+
+  function add(parent, tag, text, className = "") {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    node.className = className;
+    parent.append(node);
+    return node;
+  }
+
+  function choose(hit) {
+    productId = hit.product_id;
+    $("product").textContent = hit.name;
+    $("replies").replaceChildren();
+    $("hits").hidden = true;
+    $("chat").hidden = false;
+    $("ask").question.focus();
+  }
+
+  async function whileBusy(form, work) {
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try { await work(); } finally { button.disabled = false; }
+  }
+
+  $("find").addEventListener("submit", (event) => {
+    event.preventDefault();
+    whileBusy(event.target, async () => {
+      const response = await fetch("/search?" + new URLSearchParams({ q: event.target.q.value, limit: 6 }));
+      $("hits").replaceChildren();
+      for (const hit of response.ok ? await response.json() : []) {
+        add(add($("hits"), "li", ""), "button", hit.name).addEventListener("click", () => choose(hit));
+      }
+      $("hits").hidden = !$("hits").children.length;
+    });
+  });
+
+  $("ask").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const question = event.target.question.value;
+    whileBusy(event.target, async () => {
+      const response = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product_id: productId, question }),
+      });
+      const reply = response.ok ? await response.json()
+        : { status: "unavailable", text: "Something went wrong, try again shortly." };
+      const card = document.createElement("article");
+      card.className = reply.status;
+      add(card, "p", question, "question");
+      add(card, "p", reply.text);
+      add(card, "div", LABELS[reply.status] + (reply.source ? ": " + reply.source : ""), "status");
+      $("replies").prepend(card);
+      event.target.reset();
+    });
+  });
+</script>
+</html>

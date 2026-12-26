@@ -1,0 +1,10 @@
+data
+.venv
+.git
+results
+tests
+eval
+train
+docs
+.github
+**/__pycache__
