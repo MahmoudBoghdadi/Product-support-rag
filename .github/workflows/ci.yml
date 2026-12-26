@@ -1,0 +1,51 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && ruff format --check .
+      - run: pytest
+
+  search-quality:
+    # Rebuilds the catalog and the index from the pinned data, then fails if the
+    # search got worse than the floor in the script.
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/cache@v6
+        with:
+          path: data
+          key: data-${{ hashFiles('src/support_rag/*.py', 'src/support_rag/schema.sql') }}
+      - run: pip install -e ".[dev]"
+      - run: python -m support_rag.build
+      - run: python eval/score_search.py --split dev --floor 0.76
+
+  image:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t product-support-rag .
+      - run: docker run --rm product-support-rag python -c "import support_rag.service"
