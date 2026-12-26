@@ -85,6 +85,11 @@ The language model does two small jobs: choose the fact and word the sentence. P
 
 ## Run it
 
+```bash
+git clone https://github.com/MahmoudBoghdadi/Product-support-rag.git
+cd Product-support-rag
+```
+
 With Docker (the first start downloads about 5 GB and builds the index):
 
 ```bash
