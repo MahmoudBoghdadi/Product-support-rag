@@ -1,0 +1,616 @@
+# Customer questions, one block per catalog spec.
+#
+# spec      the catalog field that holds the answer
+# answer    what kind of value the field holds
+# only      product classes where the question makes sense (default: any)
+# ask       ways a customer might ask; "flip" marks a question where the answer
+#           is the opposite of the field ("Can I skip the box spring?")
+# same      pattern for other fields that could also answer it, so a listing only
+#           counts as "answer missing" when none of them is filled in
+# mentions  words that suggest the description answers it anyway
+# split     dev questions were used to tune prompts and thresholds,
+#           test questions were scored once at the end
+
+# --- numbers ---------------------------------------------------------------
+- spec: weightcapacity
+  answer: number
+  split: test
+  ask:
+    - How much weight can it hold?
+    - What's the most weight I can put on this?
+    - It's for a heavier person, what is it rated for?
+  same: weightcapacity|^maximumweight
+  mentions: \b(lbs?|pounds?|ibs|kgs?|weight capacity|heavy.duty)\b
+- spec: overallproductweight
+  answer: number
+  split: dev
+  ask:
+    - How heavy is it?
+    - What does the whole thing weigh?
+    - I need to carry this up three floors, how much does it weigh?
+  same: weight$|^productsize$
+  mentions: \b(lbs?|pounds?|ibs|kgs?|weighs?|lightweight)\b
+- spec: overallwidth-sidetoside
+  answer: number
+  split: test
+  ask:
+    - How wide is it?
+    - What's the width? I have a narrow wall.
+    - Side to side, how much space does it take up?
+  same: ^(overall|total|maximum|approximate|body|sofa|sectional|chair|table|tvstand|mirror|frame|individualpiece|loveseat|canopy|panel|singlepanel|rug|base|top|sham|duvet|headboard|largestdimension|productsize|size|rugsize)\w*(width|dimension|size)|^overalllength
+  mentions: (\d\s*('|"|inch|in\b|x\s*\d|cm)|\bwide\b|\bwidth\b)
+- spec: overallheight-toptobottom
+  answer: number
+  split: dev
+  ask:
+    - How tall is it?
+    - What's the height? My ceiling is low.
+    - how high does it stand
+  same: ^(overall|total|maximum|minimum|approximate|body|sofa|sectional|chair|table|tvstand|mirror|frame|individualpiece|loveseat|canopy|base|desktop|bar)?\w*(height$|height-top|height-base|maxheight|minheight)|largestdimension|^productsize$|^size$
+  mentions: (\d\s*('|"|inch|in\b|x\s*\d|cm)|\btall\b|\bheight\b)
+- spec: overalldepth-fronttoback
+  answer: number
+  split: test
+  ask:
+    - How deep is it from front to back?
+    - How far does it stick out from the wall?
+    - What's the depth? It has to fit in a hallway.
+  same: ^(overall|total|maximum|approximate|body|sofa|sectional|chair|table|tvstand|frame|individualpiece|loveseat|canopy|base|fullyreclined|extension)\w*depth|projection|^overallwidth-fronttoback|overallthickness|largestdimension|^productsize$|^size$
+  mentions: (\d\s*('|"|inch|in\b|x\s*\d|cm)|\bdeep\b|\bdepth\b)
+- spec: seatheight-floortoseat
+  answer: number
+  split: test
+  only: chair|stool|seat|sofa|recliner|bench|lounge|loveseat|sectional|glider|rocker|futon|ottoman
+  ask:
+    - How high is the seat off the floor?
+    - My knees are bad, how high up would I be sitting?
+    - What's the seat height?
+  same: seatheight|^barheight|seatingheight
+  mentions: (seat height|sit(s|ting)? height|height of the seat|inch(es)? (high|from the (floor|ground)))
+- spec: seatdepth-fronttoback
+  answer: number
+  split: dev
+  only: chair|stool|seat|sofa|recliner|bench|lounge|loveseat|sectional|glider|rocker|futon|ottoman
+  ask:
+    - How deep is the seat?
+    - I have long legs, how far back does the seat go?
+  same: seatdepth
+  mentions: (seat depth|deep seat|seats? (is|are) deep)
+- spec: seatwidth-sidetoside
+  answer: number
+  split: test
+  only: chair|stool|seat|sofa|recliner|bench|lounge|loveseat|sectional|glider|rocker|futon|ottoman
+  ask:
+    - How wide is the seat itself?
+    - What's the width of the part you sit on?
+  same: seat(ing|cushion)?width
+  mentions: (seat width|wide seat|seats? (is|are) (extra )?wide|width of the seat)
+- spec: armheight-floortoarm
+  answer: number
+  split: test
+  only: chair|stool|seat|sofa|recliner|bench|lounge|loveseat|sectional|glider|rocker|futon|ottoman
+  ask:
+    - How high are the arms off the ground?
+    - Will the armrests slide under my desk? How high are they?
+  same: arm(rest|rests|restsmin|restsmax)?(min|max)?height
+  mentions: (arm height|height of the arm)
+- spec: legheight-toptobottom
+  answer: number
+  split: test
+  ask:
+    - How tall are the legs?
+    - What's the length of the legs on it?
+  same: leg(s)?height|heightoflegs|feetheight
+  mentions: (leg height|height of the leg|inch(es)? legs?|legs? (is|are) \d)
+- spec: clearancefromfloortoundersideofbed
+  answer: number
+  split: test
+  only: bed
+  ask:
+    - How much room is there under the bed for storage boxes?
+    - Will a robot vacuum fit under this bed? How much clearance is there?
+  same: ^clearance|legheight|heightoflegs|underbed
+  mentions: (clearance|under.?bed (storage|space)|inch(es)? (of space )?under)
+- spec: estimatedtimetosetup
+  answer: number
+  split: dev
+  ask:
+    - How long does it take to put together?
+    - About how long should I set aside to build this?
+  same: ^estimatedtime|assemblytime
+  mentions: (minutes?|\bmins?\b|hours?|easy to assemble|quick|no assembly|no tools)
+- spec: suggestednumberofpeopleforassemblyinstall
+  answer: number
+  split: test
+  ask:
+    - How many people does it take to assemble this?
+    - I live by myself. How many people do I need to put it together?
+  same: numberofpeoplefor
+  mentions: (one person|two people|by yourself|2 people|1 person)
+- spec: numberofdrawers
+  answer: number
+  split: test
+  ask:
+    - How many drawers does it have?
+    - what's the drawer count on this one
+  same: drawer
+  mentions: \bdrawers?\b
+- spec: numberofshelves
+  answer: number
+  split: dev
+  ask:
+    - How many shelves does it have?
+    - what's the number of shelves
+  same: shel(f|ves|ving)|numberoftiers
+  mentions: \b(shel(f|ves)|tiers?)\b
+- spec: seatingcapacity
+  answer: number
+  split: test
+  only: table|dining|sofa|sectional|bench|patio|seat|loveseat|bar
+  ask:
+    - How many people can sit at it?
+    - Will it seat my family? How many does it fit?
+  same: seatingcapacity|peoplesetaccommodates|^numberof(chairs|stools|seats|benches)|weightcapacityperseat|twoperson
+  mentions: \b(seats?|people|persons?|guests?|seating for)\b
+- spec: minimumdoorwidth-sidetoside
+  answer: number
+  split: test
+  ask:
+    - What's the narrowest doorway this will fit through?
+    - How wide does my door need to be to get this inside?
+  same: ^minimumdoor
+  mentions: \bdoor(way)?s?\b
+- spec: maximumwattageperbulb
+  answer: number
+  split: test
+  ask:
+    - What's the highest wattage bulb I can use in it?
+    - How many watts can the bulb be, at most?
+  same: watt
+  mentions: (\bwatts?\b|\d\s*-?w\b)
+- spec: distancebetweenshelves
+  answer: number
+  split: test
+  only: book|cabinet|shel|tv|stand|wardrobe|armoire|storage|buffet|sideboard|pantr|etag|rack|cart
+  ask:
+    - How much space is there between the shelves?
+    - Will tall books fit? How far apart are the shelves?
+  same: ^distancebetweenshel|shelfheight|interiorheight
+  mentions: (between (the |each )?shel(f|ves)|apart)
+- spec: recommendedmattressthickness
+  answer: number
+  split: dev
+  only: bed|crib
+  ask:
+    - How thick should my mattress be for this bed?
+    - What mattress thickness works with it?
+  same: mattress(es)?thickness|mattressdepth|boxspringheight
+  mentions: (inch(es)? (thick )?mattress|mattress(es)? (up to|between|that|thick)|thick)
+- spec: requiredbackclearancetorecline
+  answer: number
+  split: test
+  only: recliner|sofa|sectional|seat|chair|loveseat
+  ask:
+    - How far from the wall does it need to be to recline?
+    - How much space do I leave behind it so it can lean back?
+  same: clearancetorecline|wallhugger|fullyreclined|depthfromwall
+  mentions: (from the wall|wall.?hugger|clearance|space.saving)
+- spec: numberoflights
+  answer: number
+  split: test
+  ask:
+    - How many bulbs does it take?
+    - How many lights are on this fixture?
+  same: numberof(lights|bulbs)|totalnumberofbulbs|lightsperproduct
+  mentions: \b(lights?|bulbs?)\b
+- spec: backheight-seattotopofback
+  answer: number
+  split: dev
+  only: chair|stool|seat|sofa|recliner|bench|lounge|loveseat|sectional|glider|rocker|futon|ottoman
+  ask:
+    - How tall is the backrest?
+    - How far up does the back go from the seat?
+  same: back\w*height
+  mentions: (back height|high back|backrest (is|height)|height of the back)
+- spec: numberofslatsincluded
+  answer: number
+  split: test
+  only: bed|crib
+  ask:
+    - How many slats come with the bed?
+    - what's the slat count
+  same: slats?(kit)?included|numberofslats
+  mentions: \bslats?\b
+
+# --- yes or no --------------------------------------------------------------
+- spec: adultassemblyrequired
+  answer: yes or no
+  split: test
+  ask:
+    - Do I have to put it together myself?
+    - {q: "Does it come already assembled?", flip: true}
+    - Is there assembly involved?
+  same: assembl(y|ed)|^installationrequired|timetosetup
+  mentions: \b(assembl(y|e|ed)|put together|set.?up|install)
+- spec: outdooruse
+  answer: yes or no
+  split: dev
+  ask:
+    - Can I keep it on my patio?
+    - Is this ok to use outside?
+  same: outdoor|weather|^location|^intendeduse|^designuse|yearround|supplierintended|installationlocation|exterior
+  mentions: \b(outdoors?|outside|patio|indoors?|garden|weather)\b
+- spec: waterresistant
+  answer: yes or no
+  split: test
+  ask:
+    - Is it water resistant?
+    - If someone spills a glass of water on it, will it hold up?
+  same: water(resist|repel|perform|proof|-repel)|moisture|resistances|durability|resistancetype|weatherres|outdoor
+  mentions: \b(water|spills?|moisture|waterproof)
+- spec: stainresistant
+  answer: yes or no
+  split: test
+  ask:
+    - Does it resist stains?
+    - {q: "I have messy kids, will it stain easily?", flip: true}
+  same: stain|resistances|durability|resistancetype
+  mentions: \b(stains?|spills?)\b
+- spec: wheelsincluded
+  answer: yes or no
+  split: dev
+  ask:
+    - Does it come with wheels?
+    - Can I roll it around, is it on wheels?
+  same: wheel|caster|rolling
+  mentions: \b(wheels?|casters?|roll(s|ing)?|mobile)\b
+- spec: mattressincluded
+  answer: yes or no
+  split: test
+  only: bed|futon|crib
+  ask:
+    - Does the mattress come with it?
+    - {q: "Do I need to buy the mattress separately?", flip: true}
+  same: ^mattress(included|type|inabox)?$|bedframeincluded|settype|piecesincluded
+  mentions: \bmattress
+- spec: boxspringrequired
+  answer: yes or no
+  split: test
+  only: bed|daybed
+  ask:
+    - Does it need a box spring?
+    - {q: "Can I skip the box spring with this bed?", flip: true}
+  same: boxspring|foundation|slat
+  mentions: \b(box.?spring|foundation)
+- spec: foldable
+  answer: yes or no
+  split: test
+  ask:
+    - Does it fold up?
+    - Can I fold it flat to store it in a closet?
+  same: fold|collaps|portable
+  mentions: \b(fold|collaps)
+- spec: stackable
+  answer: yes or no
+  split: test
+  only: chair|stool|table|bench|bin|bask|storage|bowl|glass|mug|dish|plate|shel
+  ask:
+    - Can I stack them on top of each other?
+    - Are these stackable?
+  same: stack
+  mentions: \bstack
+- spec: swivel
+  answer: yes or no
+  split: dev
+  only: chair|stool|seat|sofa|recliner|bench|lounge|loveseat|sectional|glider|rocker|futon|ottoman
+  ask:
+    - Does the seat spin around?
+    - Is it a swivel chair?
+  same: swivel
+  mentions: \b(swivel|spin|rotat|360)
+- spec: removablecushions
+  answer: yes or no
+  split: test
+  ask:
+    - Do the cushions come off?
+    - {q: "Are the cushions stuck on?", flip: true}
+  same: removable(cushion|cover$)|detachable|cushionattachment
+  mentions: \b(removable|cushions?|zip)
+- spec: adjustableheight
+  answer: yes or no
+  split: test
+  ask:
+    - Can I change the height?
+    - {q: "Is the height fixed?", flip: true}
+  same: adjustab(le|ility)|heightadjust|m(ax|in)imum\w*height|overallm(ax|in)height|liftmechanism|lifttop
+  mentions: \b(adjust|height|lift)
+- spec: reversible
+  answer: yes or no
+  split: test
+  ask:
+    - Can I flip it over and use the other side?
+    - Is it reversible?
+  same: revers|doublesided|double-sided
+  mentions: \b(revers|flip|double.?sided|both sides)
+- spec: bulbincluded
+  answer: yes or no
+  split: test
+  ask:
+    - Does it come with a light bulb?
+    - {q: "Do I have to buy bulbs separately?", flip: true}
+  same: bulb|integratedled|lightsincluded|lightincluded|ledlight
+  mentions: \b(bulbs?|led)\b
+- spec: dimmable
+  answer: yes or no
+  split: dev
+  ask:
+    - Can I dim it?
+    - Will it work with a dimmer switch?
+  same: dim(m|$)|switchtype|adjustablelighting
+  mentions: \bdim
+- spec: batteriesincluded
+  answer: yes or no
+  split: test
+  ask:
+    - Are batteries in the box?
+    - {q: "Do I need to pick up batteries for it?", flip: true}
+  same: batter|powersource|^plug|solar|^powered
+  mentions: \b(batter|powered|plug)
+- spec: built-inusbport
+  answer: yes or no
+  split: test
+  ask:
+    - Can I charge my phone on it with a USB cable?
+    - Does it have a USB port?
+  same: usb|outlet|integratedtech|wirelesscharg|powersupply|charging
+  mentions: \b(usb|charg|outlet|power)
+- spec: tipoverrestraintdeviceincluded
+  answer: yes or no
+  split: test
+  only: book|dresser|chest|cabinet|wardrobe|armoire|shel|tv|stand|nightstand|storage|buffet|sideboard|desk
+  ask:
+    - I have a toddler. Does it come with something to stop it tipping over?
+    - Is an anti-tip kit included?
+  same: tip(over|ping|-)|anchor|antitip
+  mentions: \b(tip|anchor|wall.?mount|topple)
+- spec: commercialwarranty
+  answer: yes or no
+  split: test
+  only: table|desk|chair|stool|sofa|bench|bed|light|rug|bar|seat|cabinet|shel
+  ask:
+    - It's for my restaurant. Does the warranty cover commercial use?
+    - Am I covered by the warranty if I use it in a business?
+  same: commercial|warrantydetails|manufacturerwarranty
+  mentions: \b(commercial|business|restaurant|warranty|hotel)
+- spec: ottomanincluded
+  answer: yes or no
+  split: test
+  only: sofa|sectional|chair|seat|loveseat|chaise|patio|lounge
+  ask:
+    - Does the ottoman come with it?
+    - {q: "Is the ottoman sold separately?", flip: true}
+  same: ottoman|footrest|piecesincluded|itemsincluded|settype
+  mentions: \b(ottoman|footstool|footrest)
+- spec: tosspillowsincluded
+  answer: yes or no
+  split: dev
+  only: sofa|sectional|bed|chaise|loveseat|daybed|futon|lounge|seat|patio
+  ask:
+    - Do the throw pillows come with it?
+    - {q: "Are the pillows just for the photo?", flip: true}
+  same: pillow|itemsincluded|piecesincluded
+  mentions: \b(pillow|cushion)
+- spec: scratchresistant
+  answer: yes or no
+  split: test
+  only: table|desk|floor|sofa|chair|cabinet|dresser|stool|bench|counter|shel|chest|sink|cook|bed
+  ask:
+    - Is it scratch resistant?
+    - {q: "My cat claws everything, will it scratch easily?", flip: true}
+  same: scratch|resistances|durability|resistancetype
+  mentions: \bscratch
+- spec: avoidpowertools
+  answer: yes or no
+  split: test
+  ask:
+    - Should I avoid using power tools on it?
+    - {q: "Is it fine to use a power drill when I build it?", flip: true}
+  same: tools|drill
+  mentions: \b(power tools?|drill)
+- spec: rugpadrecommended
+  answer: yes or no
+  split: test
+  only: rug|mat
+  ask:
+    - Should I put a pad under this rug?
+    - Do you recommend a rug pad with it?
+  same: rugpad|backing|slip
+  mentions: \b(pad|non.?slip|anti.?slip|skid)
+- spec: compatiblewithadjustablebed
+  answer: yes or no
+  split: test
+  only: bed|mattress|headboard
+  ask:
+    - Can I use it with an adjustable base?
+    - Does it work with one of those beds that raises your head?
+  same: adjustable(bed|base)|compatiblewithadjustable|adjustableframe
+  mentions: \badjustable
+- spec: dishwashersafe
+  answer: yes or no
+  split: dev
+  only: kitchen|cook|bak|dish|plate|bowl|glass|mug|cup|serv|tray|cutl|knife|utensil|food|drink|pan|pot|table(top|ware)|pitcher|jar|canister|board|coffee|tea
+  ask:
+    - Can it go in the dishwasher?
+    - {q: "Do I have to wash it by hand?", flip: true}
+  same: dishwasher|washing|cleaning|productcare|^washable
+  mentions: \b(dishwasher|hand.?wash|wash)
+- spec: adjustableshelves
+  answer: yes or no
+  split: test
+  only: book|cabinet|shel|tv|stand|wardrobe|armoire|storage|buffet|sideboard|pantr|etag|desk
+  ask:
+    - Can I move the shelves up or down?
+    - {q: "Are the shelves fixed in place?", flip: true}
+  same: adjustable\w*shel|removableshel|adjustableshel
+  mentions: \b(adjust|shel(f|ves))
+- spec: extendable
+  answer: yes or no
+  split: test
+  only: table|desk|dining
+  ask:
+    - Does the table get bigger for guests?
+    - Can I extend it?
+  same: exten(d|s)|expand|leaf|leaves|tablemechanism
+  mentions: \b(exten|leaf|leaves|expand)
+- spec: floorheatingsafe
+  answer: yes or no
+  split: test
+  only: rug|floor|tile|mat
+  ask:
+    - Can I put it on a heated floor?
+    - Is it safe with underfloor heating?
+  same: heating|radiant|flooruse
+  mentions: \b(heat|radiant)
+- spec: softcloseorselfclosedrawers
+  answer: yes or no
+  split: test
+  ask:
+    - Do the drawers close softly?
+    - {q: "Do the drawers slam shut, or is there no soft close?", flip: true}
+  same: soft|selfclose|glide
+  mentions: \b(soft.?clos|self.?clos|glide)
+- spec: headboardincluded
+  answer: yes or no
+  split: test
+  only: bed
+  ask:
+    - Does it come with a headboard?
+    - {q: "Do I need to buy a headboard for it?", flip: true}
+  same: headboard
+  mentions: \bheadboard
+- spec: machine-washablecushioncover
+  answer: yes or no
+  split: test
+  only: chair|stool|seat|sofa|recliner|bench|lounge|loveseat|sectional|glider|rocker|futon|ottoman
+  ask:
+    - Can I throw the cushion covers in the washing machine?
+    - Are the seat covers machine washable?
+  same: wash|clean|productcare|removable(cushion)?cover
+  mentions: \b(wash|clean)
+- spec: sampleavailable
+  answer: yes or no
+  split: dev
+  ask:
+    - Can I order a swatch first?
+    - Is there a sample I can get before buying?
+  same: sample|swatch
+  mentions: \b(sample|swatch)
+
+# --- words ------------------------------------------------------------------
+- spec: framematerial
+  answer: words
+  split: test
+  ask:
+    - What's the frame made of?
+    - What material is the frame?
+  same: frame\w*(material|wood|metal)|^(primary|main)?material|^wood$|woodspecies|^base\w*material|metaltype|woodconstruction|materialcomposition
+  mentions: \b(wood|metal|steel|iron|alumin|mdf|plastic|oak|pine|bamboo|frame)
+- spec: upholsterymaterial
+  answer: words
+  split: test
+  ask:
+    - What fabric is it covered in?
+    - What's the upholstery?
+  same: upholster(y|ed)\w*|cover(ing)?material|^(primary|main)?material|leathertype|seatmaterial|fabric|materialcomposition
+  mentions: \b(fabric|leather|velvet|polyester|linen|cotton|upholster|microfiber)
+- spec: warrantylength
+  answer: words
+  split: test
+  ask:
+    - How long is the warranty?
+    - If it breaks next year, am I still under warranty? How long does it last?
+  same: warrant
+  mentions: \b(warrant|guarantee)
+- spec: countryoforigin
+  answer: words
+  split: dev
+  ask:
+    - Where is it made?
+    - What country does this come from?
+  same: origin|madein
+  mentions: \b(made in|manufactured in|imported|usa|china|india)
+- spec: seatfillmaterial
+  answer: words
+  split: test
+  only: chair|stool|seat|sofa|recliner|bench|lounge|loveseat|sectional|glider|rocker|futon|ottoman
+  ask:
+    - What's inside the seat cushion?
+    - What is the seat stuffed with?
+  same: fill|cushionconstruction|seatconstruction|foam|seatcushion
+  mentions: \b(foam|fill|feather|spring|cushion|padd)
+- spec: woodspecies
+  answer: words
+  split: test
+  ask:
+    - What kind of wood is it?
+    - Is it oak, pine, or something else?
+  same: wood(species|type|construction)|^(primary|main)?material|woodtype|materialdetails|materialcomposition
+  mentions: \b(oak|pine|birch|maple|walnut|acacia|mango|rubberwood|teak|cedar|bamboo|eucalyptus|poplar|cherry|mahogany|beech|ash|fir|wood)\b
+- spec: topmaterial
+  answer: words
+  split: test
+  only: table|desk|vanit|cart|island|dresser|chest|nightstand|console|buffet|sideboard
+  ask:
+    - What is the table top made of?
+    - What material is the top?
+  same: ^(table|counter)?top\w*(material|wood|metal|glass)|^tablematerial|^(primary|main)?material|woodtop|glasscomponent|materialcomposition
+  mentions: \b(top|wood|glass|marble|metal|mdf|stone)
+- spec: powersource
+  answer: words
+  split: dev
+  ask:
+    - How is it powered?
+    - Does it plug in or run on batteries?
+  same: power|batter|plug|voltage|^cord|solar|electric
+  mentions: \b(batter|plug|power|electric|solar|hardwire|cord)
+- spec: bulbbase
+  answer: words
+  split: test
+  ask:
+    - What base does the bulb need?
+    - What type of socket does it have for the bulb?
+  same: bulb|socket|integratedled
+  mentions: \b(e26|e12|gu10|e27|candelabra|socket|bulb)
+- spec: legmaterial
+  answer: words
+  split: test
+  ask:
+    - What are the legs made of?
+    - Are the legs wood or metal?
+  same: leg\w*(material|wood|metal)|^base\w*material|^(primary|main)?material|frame\w*material|woodmetallegs|materialcomposition
+  mentions: \b(legs?|base)\b
+- spec: mattresssize
+  answer: words
+  split: test
+  only: bed|headboard|futon|daybed
+  ask:
+    - What size mattress fits it?
+    - Which mattress size do I need?
+  same: ^(mattress|bed|sleeper|bedding)?sizes?$|mattresssize
+  mentions: \b(twin|full|queen|king|mattress)
+- spec: shape
+  answer: words
+  split: dev
+  ask:
+    - What shape is it?
+    - Is it round or square?
+  same: shape|^round$|^(topdesign|design)$
+  mentions: \b(round|square|rectang|oval|circular)
+- spec: mounttype
+  answer: words
+  split: test
+  ask:
+    - How does it attach to the wall?
+    - Is it wall mounted or something else?
+  same: mount|hanging|installationtype
+  mentions: \b(mount|hang|wall|ceiling|install)
